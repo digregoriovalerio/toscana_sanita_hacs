@@ -10,12 +10,18 @@
       },
       "service": {
         "title": "Service Configuration",
-        "description": "Enter your service details.",
+        "description": "Enter your service details. All the filters are optional: when left empty no filter is applied. With ZeroCode multiple NREs can be entered, separated by commas.",
         "data": {
           "cf": "Fiscal Code (CF)",
           "nre": "Recipe Number (NRE)",
           "phone": "Phone Number",
-          "team": "EHIC / TEAM Card"
+          "team": "EHIC / TEAM Card",
+          "first_date": "From date",
+          "last_date": "To date",
+          "first_time": "From time",
+          "last_time": "To time",
+          "address": "Address",
+          "range_in_km": "Range (km)"
         }
       }
     },
@@ -27,12 +33,18 @@
     "step": {
       "init": {
         "title": "Service Configuration",
-        "description": "Enter your service details.",
+        "description": "Enter your service details. All the filters are optional: when left empty no filter is applied. With ZeroCode multiple NREs can be entered, separated by commas.",
         "data": {
           "cf": "Fiscal Code (CF)",
           "nre": "Recipe Number (NRE)",
           "phone": "Phone Number",
-          "team": "EHIC / TEAM Card"
+          "team": "EHIC / TEAM Card",
+          "first_date": "From date",
+          "last_date": "To date",
+          "first_time": "From time",
+          "last_time": "To time",
+          "address": "Address",
+          "range_in_km": "Range (km)"
         }
       }
     },

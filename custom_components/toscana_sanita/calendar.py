@@ -7,9 +7,9 @@ from homeassistant.components.calendar import CalendarEntity, CalendarEvent
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import (
-    CONF_NRE,
     DOMAIN,
     LOGGER,
+    to_unique_id,
 )
 
 
@@ -30,15 +30,17 @@ async def async_setup_entry(hass, entry, async_add_entities):
     """
 
     coordinator = hass.data[DOMAIN][entry.entry_id]
-    LOGGER.info(f"Loading calendar {entry.data[CONF_NRE]}.")
-    async_add_entities([ToscanaSanitaCalendarEntity(coordinator, entry)])
+    data = {**entry.data, **entry.options}
+    uid = to_unique_id(data)
+    LOGGER.info(f"Loading calendar {uid}.")
+    async_add_entities([ToscanaSanitaCalendarEntity(coordinator, uid)])
 
 
 class ToscanaSanitaCalendarEntity(CoordinatorEntity, CalendarEntity):
-    def __init__(self, coordinator, entry):
+    def __init__(self, coordinator, uid: str):
         super().__init__(coordinator)
-        self._attr_name = entry.data[CONF_NRE]
-        self._attr_unique_id = entry.data[CONF_NRE]
+        self._attr_name = uid
+        self._attr_unique_id = uid
         self.event_uids: set[str] = set()
 
     @property

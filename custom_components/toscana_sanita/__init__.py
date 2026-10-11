@@ -8,7 +8,7 @@ from homeassistant.helpers.update_coordinator import (
     DataUpdateCoordinator,
 )
 
-from .api import Platform
+from .api import Platform, SearchFilter
 from .const import (
     CONF_CF,
     CONF_NRE,
@@ -20,6 +20,7 @@ from .const import (
     EVENT_NEW_CALENDAR_EVENT,
     LOGGER,
     PLATFORMS,
+    to_unique_id,
 )
 
 
@@ -35,17 +36,27 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """
     LOGGER.debug("Setup entry started")
 
-    service = entry.data[CONF_SERVICE]
-    cf = entry.data[CONF_CF]
-    nre = entry.data[CONF_NRE]
-    team = entry.data.get(CONF_TEAM, "")
-    phone = entry.data.get(CONF_PHONE, "")
+    data = {**entry.data, **entry.options}
+    service = data[CONF_SERVICE]
+    cf = data[CONF_CF]
+    nre = data[CONF_NRE]
+    team = data.get(CONF_TEAM, "")
+    phone = data.get(CONF_PHONE, "")
+    search_filter = SearchFilter.from_config(data)
 
     async def async_fetch_data():
         platform = Platform.get(service)
 
         def fetch():
-            return list(platform.search(cf, nre, team=team, phone=phone))
+            return list(
+                platform.search(
+                    cf,
+                    nre,
+                    team=team,
+                    phone=phone,
+                    search_filter=search_filter,
+                )
+            )
 
         results = await hass.async_add_executor_job(fetch)
         LOGGER.debug(f"Results: {results}")
@@ -73,7 +84,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     coordinator = DataUpdateCoordinator(
         hass,
         LOGGER,
-        name=nre,
+        name=to_unique_id(data),
         update_method=async_fetch_data,
         update_interval=timedelta(minutes=DEFAULT_REFRESH_INTERVAL),
     )

@@ -7,9 +7,9 @@ from .common import CamelCaseModel
 
 
 class SearchRequest(CamelCaseModel):
-    phone_number: str = Field(alias="phoneNumber")
     tax_code: str = Field(alias="taxCode")
     nre: list[str]
+    phone_number: str = Field(alias="phoneNumber")
 
 
 class SearchUserData(CamelCaseModel):

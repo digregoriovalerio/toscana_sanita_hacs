@@ -10,12 +10,18 @@
       },
       "service": {
         "title": "Configurazione Servizio",
-        "description": "Inserisci i dati per accedere al servizio.",
+        "description": "Inserisci i dati per accedere al servizio. I filtri sono opzionali: se lasciati vuoti non viene applicato alcun filtro. Con ZeroCode è possibile inserire più NRE separati da virgole.",
         "data": {
           "cf": "Codice Fiscale",
           "nre": "Numero Ricetta Elettronica (NRE)",
           "phone": "Numero di Telefono",
-          "team": "Tessera Sanitaria (TEAM)"
+          "team": "Tessera Sanitaria (TEAM)",
+          "first_date": "Dalla data",
+          "last_date": "Alla data",
+          "first_time": "Dall'orario",
+          "last_time": "All'orario",
+          "address": "Indirizzo",
+          "range_in_km": "Raggio (km)"
         }
       }
     },
@@ -27,12 +33,18 @@
     "step": {
       "init": {
         "title": "Configura Servizio",
-        "description": "Inserisci i dati per accedere al servizio.",
+        "description": "Inserisci i dati per accedere al servizio. I filtri sono opzionali: se lasciati vuoti non viene applicato alcun filtro. Con ZeroCode è possibile inserire più NRE separati da virgole.",
         "data": {
           "cf": "Codice Fiscale",
           "nre": "Numero Ricetta Elettronica (NRE)",
           "phone": "Numero di Telefono",
-          "team": "Tessera Sanitaria (TEAM)"
+          "team": "Tessera Sanitaria (TEAM)",
+          "first_date": "Dalla data",
+          "last_date": "Alla data",
+          "first_time": "Dall'orario",
+          "last_time": "All'orario",
+          "address": "Indirizzo",
+          "range_in_km": "Raggio (km)"
         }
       }
     },

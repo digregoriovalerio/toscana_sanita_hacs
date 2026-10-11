@@ -11,7 +11,7 @@ from .data.reservation import ReservationRequest, ReservationResponse
 from .data.search import SearchRequest
 
 
-class SearchFilters(BaseModel):
+class ZeroCodeSearchFilter(BaseModel):
     province: list[str] = []
     comuni: list[str] = []
     start_time: str = "00:00"
@@ -28,7 +28,9 @@ class SearchFilters(BaseModel):
 
 
 def search(
-    client: ZeroCodeClient, search_req: SearchRequest, filters: SearchFilters
+    client: ZeroCodeClient,
+    search_req: SearchRequest,
+    filters: ZeroCodeSearchFilter,
 ) -> Generator[tuple[Enterprise, AvailableDay, QueueRemoteItem], None, None]:
     client.search(search_req)
     enterprises_res = client.get_enterprises_with_comune(1)
