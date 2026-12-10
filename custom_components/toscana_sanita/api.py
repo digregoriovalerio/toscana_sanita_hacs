@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from datetime import date, datetime, time, timedelta
 from functools import lru_cache
@@ -28,6 +29,13 @@ LAST_TIME = time(23, 59, 59, 999999, tzinfo=DEFEAULT_ZONE_INFO)
 
 NOMINATIM_SEARCH_URL = "https://nominatim.openstreetmap.org/search"
 EARTH_RADIUS_KM = 6371.0
+
+LOCATION_OVERRIDES = {
+    "[106]-PB Distretto Citta Nuova Piombino": "Via Giovanni Lerario, 57025 Piombino LI",
+    "[107]-POL-COLLE VAL D'ELSA": "Viale Marco Polo 25, 53034 Colle di Val d'Elsa SI",
+    "[108]-PO SANSEPOLCRO": "Viale Galileo Galilei 101, 52037 Sansepolcro AR",
+    "[109]-GAVORRANO PRESIDIO": "Via Giacomo Matteotti 33, 58023 Gavorrano GR",
+}
 
 
 class SearchFilter(BaseModel):
@@ -93,15 +101,9 @@ class SearchFilter(BaseModel):
         """Map the time bounds to the ZeroCode API search filters."""
         return ZeroCodeSearchFilter(
             start_time=(
-                self.first_time.strftime("%H:%M")
-                if self.first_time is not None
-                else "00:00"
+                self.first_time.strftime("%H:%M") if self.first_time is not None else "00:00"
             ),
-            end_time=(
-                self.last_time.strftime("%H:%M")
-                if self.last_time is not None
-                else "24:00"
-            ),
+            end_time=(self.last_time.strftime("%H:%M") if self.last_time is not None else "24:00"),
         )
 
     def _time_filter(
@@ -129,24 +131,20 @@ class SearchFilter(BaseModel):
             return False
         return True
 
-    def _distance_filter(
-        self, start_address: str, target_address: str, range_in_km: int
-    ) -> bool:
+    def _distance_filter(self, start_address: str, target_address: str, range_in_km: int) -> bool:
         """Check that the event address is within range of the target."""
         if range_in_km <= 0:
             return True
-        start_point = _geocode(start_address)
-        target_point = _geocode(target_address)
-        if start_point is None or target_point is None:
+        new_start_address, start_lon, start_lat = _geocode(start_address)
+        new_target_address, target_lon, target_lat = _geocode(target_address)
+        if new_start_address is None or new_target_address is None:
             LOGGER.warning(
-                f"Cannot geocode '{start_address}' or "
-                f"'{target_address}': keeping the event"
+                f"Cannot geocode '{start_address}' or '{target_address}': keeping the event"
             )
             return True
-        distance = _haversine_km(start_point, target_point)
+        distance = _haversine_km((start_lon, start_lat), (target_lon, target_lat))
         LOGGER.debug(
-            f"Distance between '{start_address}' and "
-            f"'{target_address}': {distance:.1f} km"
+            f"Distance between '{start_address}' and '{target_address}': {distance:.1f} km"
         )
         return distance <= range_in_km
 
@@ -182,7 +180,7 @@ class SearchFilter(BaseModel):
 
 
 @lru_cache(maxsize=256)
-def _geocode(address: str) -> tuple[float, float] | None:
+def _geocode(address: str) -> tuple[str | None, float, float]:
     """Geocode an address with OpenStreetMap Nominatim.
 
     Results (including failures) are cached, so the service is
@@ -192,26 +190,26 @@ def _geocode(address: str) -> tuple[float, float] | None:
         response = httpx.get(
             NOMINATIM_SEARCH_URL,
             params={"q": address, "format": "json", "limit": 1},
-            headers={
-                "User-Agent": "toscana_sanita Home Assistant custom component"
-            },
+            headers={"User-Agent": "toscana_sanita Home Assistant custom component"},
             timeout=10,
         )
         response.raise_for_status()
         results = response.json()
     except (httpx.HTTPError, ValueError) as e:
         LOGGER.warning(f"Geocoding of '{address}' failed: {e}")
-        return None
+        return None, 0.0, 0.0
     if not isinstance(results, list) or not results:
         LOGGER.warning(f"Geocoding of '{address}' returned no result")
-        return None
+        return None, 0.0, 0.0
     first = results[0]
-    return float(first["lat"]), float(first["lon"])
+    return (
+        first.get("display_name", address),
+        float(first["lat"]),
+        float(first["lon"]),
+    )
 
 
-def _haversine_km(
-    origin: tuple[float, float], destination: tuple[float, float]
-) -> float:
+def _haversine_km(origin: tuple[float, float], destination: tuple[float, float]) -> float:
     """Return the great-circle distance in km between two points."""
     lat1, lon1 = origin
     lat2, lon2 = destination
@@ -225,10 +223,7 @@ def _haversine_km(
         2
         * EARTH_RADIUS_KM
         * asin(
-            sqrt(
-                sin((lat2 - lat1) / 2) ** 2
-                + cos(lat1) * cos(lat2) * sin((lon2 - lon1) / 2) ** 2
-            )
+            sqrt(sin((lat2 - lat1) / 2) ** 2 + cos(lat1) * cos(lat2) * sin((lon2 - lon1) / 2) ** 2)
         )
     )
 
@@ -260,8 +255,7 @@ class Zerocode(Platform):
     @staticmethod
     def data_to_event(data: dict[str, Any]) -> CalendarEvent:
         start_time = datetime.strptime(
-            f"{data['availability']['day']} "
-            f"{data['queue_remote_item']['time']}",
+            f"{data['availability']['day']} {data['queue_remote_item']['time']}",
             "%Y-%m-%d %H:%M",
         ).replace(tzinfo=DEFEAULT_ZONE_INFO)
         name = data["enterprise"]["title_enterprise"]
@@ -285,12 +279,8 @@ class Zerocode(Platform):
         search_filter: SearchFilter | None = None,
         **kwargs,
     ) -> Iterator[CalendarEvent]:
-        nres = [
-            value.strip() for value in ([nre] if isinstance(nre, str) else nre)
-        ]
-        search_req = SearchRequest(
-            tax_code=cf, nre=nres, phone_number=kwargs["phone"]
-        )
+        nres = [value.strip() for value in ([nre] if isinstance(nre, str) else nre)]
+        search_req = SearchRequest(tax_code=cf, nre=nres, phone_number=kwargs["phone"])
         filters = (
             search_filter.to_zerocode_filters()
             if search_filter is not None
@@ -321,19 +311,22 @@ class CUPOnline(Platform):
             f"{place['indirizzoSede']} - {place['capSede']}, "
             f"{place['nomeComuneSede']} ({place['provinciaSede']})"
         )
+        address = LOCATION_OVERRIDES.get(place["descSede"], address)
+        new_address, _, _ = _geocode(address)
+        if new_address is not None:
+            address = new_address
+        summary = (
+            re.sub(r"^\[\d+\]-", "", place["descSede"])
+            + f" ({place['zona']['macrozona']['descrizioneMacrozona']})"
+        )
         return CalendarEvent(
-            summary=f"{place['descSede']} {address}",
+            summary=summary,
             start=start_time,
             end=start_time + timedelta(minutes=data["durata"]),
             location=address,
             description="\n".join(
-                (
-                    f"[{s['codiceNomenclatoreRegionale']}] "
-                    f"{s['descrizioneNomenclatoreRegionale']}"
-                )
-                for s in (data.get("listaPrestazioni") or {}).get(
-                    "prestazione", []
-                )
+                (f"[{s['codiceNomenclatoreRegionale']}] {s['descrizioneNomenclatoreRegionale']}")
+                for s in (data.get("listaPrestazioni") or {}).get("prestazione", [])
             ),
             uid=f"{place['idSede']} {start_time}",
         )

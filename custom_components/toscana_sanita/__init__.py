@@ -113,7 +113,5 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         if not hass.data[DOMAIN]:
             hass.data.pop(DOMAIN)
 
-    LOGGER.debug(
-        f"Unload entry {'terminated successfully' if result else 'has failed'}"
-    )
+    LOGGER.debug(f"Unload entry {'terminated successfully' if result else 'has failed'}")
     return result

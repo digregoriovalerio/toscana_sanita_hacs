@@ -78,24 +78,22 @@ def get_filter_schema(
         return {"suggested_value": data.get(key)}
 
     return {
-        vol.Optional(
-            CONF_FIRST_DATE, description=suggested(CONF_FIRST_DATE)
-        ): DateSelector(DateSelectorConfig()),
-        vol.Optional(
-            CONF_LAST_DATE, description=suggested(CONF_LAST_DATE)
-        ): DateSelector(DateSelectorConfig()),
-        vol.Optional(
-            CONF_FIRST_TIME, description=suggested(CONF_FIRST_TIME)
-        ): TimeSelector(TimeSelectorConfig()),
-        vol.Optional(
-            CONF_LAST_TIME, description=suggested(CONF_LAST_TIME)
-        ): TimeSelector(TimeSelectorConfig()),
-        vol.Optional(
-            CONF_ADDRESS, description=suggested(CONF_ADDRESS)
-        ): TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT)),
-        vol.Optional(
-            CONF_RANGE_IN_KM, description=suggested(CONF_RANGE_IN_KM)
-        ): NumberSelector(
+        vol.Optional(CONF_FIRST_DATE, description=suggested(CONF_FIRST_DATE)): DateSelector(
+            DateSelectorConfig()
+        ),
+        vol.Optional(CONF_LAST_DATE, description=suggested(CONF_LAST_DATE)): DateSelector(
+            DateSelectorConfig()
+        ),
+        vol.Optional(CONF_FIRST_TIME, description=suggested(CONF_FIRST_TIME)): TimeSelector(
+            TimeSelectorConfig()
+        ),
+        vol.Optional(CONF_LAST_TIME, description=suggested(CONF_LAST_TIME)): TimeSelector(
+            TimeSelectorConfig()
+        ),
+        vol.Optional(CONF_ADDRESS, description=suggested(CONF_ADDRESS)): TextSelector(
+            TextSelectorConfig(type=TextSelectorType.TEXT)
+        ),
+        vol.Optional(CONF_RANGE_IN_KM, description=suggested(CONF_RANGE_IN_KM)): NumberSelector(
             NumberSelectorConfig(
                 min=1,
                 step=1,
@@ -122,9 +120,7 @@ def format_validation_error(e: ValidationError) -> str:
     )
 
 
-def get_service_schema(
-    service: str, data: dict[str, Any] | None = None
-) -> vol.Schema:
+def get_service_schema(service: str, data: dict[str, Any] | None = None) -> vol.Schema:
     data = data or {}
     filters = get_filter_schema(data)
     nre_value = data.get(CONF_NRE, vol.UNDEFINED)
@@ -133,30 +129,30 @@ def get_service_schema(
     if service == SERVICE_ZEROCODE:
         return vol.Schema(
             {
-                vol.Required(
-                    CONF_CF, default=data.get(CONF_CF, vol.UNDEFINED)
-                ): TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT)),
+                vol.Required(CONF_CF, default=data.get(CONF_CF, vol.UNDEFINED)): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.TEXT)
+                ),
                 vol.Required(CONF_NRE, default=nre_value): TextSelector(
                     TextSelectorConfig(type=TextSelectorType.TEXT)
                 ),
-                vol.Required(
-                    CONF_PHONE, default=data.get(CONF_PHONE, vol.UNDEFINED)
-                ): TextSelector(TextSelectorConfig(type=TextSelectorType.TEL)),
+                vol.Required(CONF_PHONE, default=data.get(CONF_PHONE, vol.UNDEFINED)): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.TEL)
+                ),
             }
             | filters
         )
     elif service == SERVICE_CUP_ONLINE:
         return vol.Schema(
             {
-                vol.Required(
-                    CONF_CF, default=data.get(CONF_CF, vol.UNDEFINED)
-                ): TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT)),
+                vol.Required(CONF_CF, default=data.get(CONF_CF, vol.UNDEFINED)): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.TEXT)
+                ),
                 vol.Required(CONF_NRE, default=nre_value): TextSelector(
                     TextSelectorConfig(type=TextSelectorType.TEXT)
                 ),
-                vol.Required(
-                    CONF_TEAM, default=data.get(CONF_TEAM, vol.UNDEFINED)
-                ): TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT)),
+                vol.Required(CONF_TEAM, default=data.get(CONF_TEAM, vol.UNDEFINED)): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.TEXT)
+                ),
             }
             | filters
         )
@@ -184,9 +180,7 @@ class ToscanaSanitaConfigFlow(ConfigFlow, domain=DOMAIN):
         """Get the options flow for this handler."""
         return ToscanaSanitaOptionsFlowHandler(config_entry)
 
-    async def async_step_user(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Handle the initial user setup step.
 
         This step prompts the user for choosing between ZeroCode or CUP Online
@@ -289,9 +283,7 @@ class ToscanaSanitaOptionsFlowHandler(OptionsFlow):
         """Initialize options flow."""
         self._config_entry = config_entry
 
-    async def async_step_init(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Manage the options for the configuration entry."""
         errors: dict[str, str] = {}
         extras: dict[str, str] = {}
@@ -317,9 +309,7 @@ class ToscanaSanitaOptionsFlowHandler(OptionsFlow):
                     phone=user_input.get(CONF_PHONE),
                     search_filter=SearchFilter.from_config(user_input),
                 )
-                return self.async_create_entry(
-                    title=to_unique_id(user_input), data=user_input
-                )
+                return self.async_create_entry(title=to_unique_id(user_input), data=user_input)
             except ValidationError as e:
                 errors["base"] = "invalid_input"
                 extras["error_message"] = format_validation_error(e)

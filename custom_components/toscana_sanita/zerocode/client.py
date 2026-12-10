@@ -52,9 +52,7 @@ class ZeroCodeClient:
             response.raise_for_status()
             return response.json()
         except httpx.HTTPStatusError as e:
-            raise ZeroCodeAPIError(
-                f"HTTP Error {e.response.status_code}: {e.response.text}"
-            ) from e
+            raise ZeroCodeAPIError(f"HTTP Error {e.response.status_code}: {e.response.text}") from e
         except Exception as e:
             raise ZeroCodeAPIError(f"Unexpected error: {e!s}") from e
 
@@ -70,8 +68,7 @@ class ZeroCodeClient:
         xsrf_token = self.client.cookies.get("XSRF-TOKEN")
         if not xsrf_token:
             raise ZeroCodeAPIError(
-                "Initialization failed: XSRF-TOKEN cookie not found in the "
-                "response."
+                "Initialization failed: XSRF-TOKEN cookie not found in the response."
             )
 
         # Add the token to default headers for all subsequent calls
@@ -87,9 +84,7 @@ class ZeroCodeClient:
         data = self._handle_response(response)
         return SearchResponse.model_validate(data)
 
-    def get_enterprises_with_comune(
-        self, comune_id: int
-    ) -> list[ProvinceEnterprisesResponse]:
+    def get_enterprises_with_comune(self, comune_id: int) -> list[ProvinceEnterprisesResponse]:
         """
         Retrieve details of enterprises/facilities operating in a specific
         Comune.
@@ -109,17 +104,13 @@ class ZeroCodeClient:
         data = self._handle_response(response)
         return CalendarResponse.model_validate(data)
 
-    def get_availability(
-        self, request: AvailabilityRequest
-    ) -> AvailabilityResponse:
+    def get_availability(self, request: AvailabilityRequest) -> AvailabilityResponse:
         """
         Check exact time slots available for a specified day.
         """
         # Exclude defaults/nones and dump to standard JSON structure
         # Pydantic `date` parses automatically to 'YYYY-MM-DD'
-        payload = request.model_dump(
-            by_alias=True, exclude_none=True, mode="json"
-        )
+        payload = request.model_dump(by_alias=True, exclude_none=True, mode="json")
         response = self.client.post("/disponibilita", json=payload)
 
         data = self._handle_response(response)

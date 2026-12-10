@@ -49,13 +49,9 @@ class ToscanaSanitaCalendarEntity(CoordinatorEntity, CalendarEntity):
         events = cast(list[CalendarEvent], self.coordinator.data or [])
         now = datetime.now().astimezone()
         future_events = [e for e in events if e.start >= now]
-        return (
-            min(future_events, key=lambda e: e.start) if future_events else None
-        )
+        return min(future_events, key=lambda e: e.start) if future_events else None
 
-    async def async_get_events(
-        self, hass, start_date, end_date
-    ) -> list[CalendarEvent]:
+    async def async_get_events(self, hass, start_date, end_date) -> list[CalendarEvent]:
         """Return calendar events within datetime range."""
         events = cast(list[CalendarEvent], self.coordinator.data or [])
         return [e for e in events if e.start < end_date and e.end > start_date]
